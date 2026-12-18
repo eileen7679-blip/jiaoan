@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教案設計生成器</title>
+<meta name="description" content="輸入主題、生詞、語法點與時間，自動排出有時間分配的華語教案，可直接修改、列印或複製。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --wash:#cfe6da; --paper:#fbf4e4; --sheet:#fffdf6; --ink:#1b2842; --muted:#56637a;
+  --red:#b3342a; --jade:#2c6b5f; --amber:#f2b84b; --blue:#3b6ea8; --plum:#7a3e6b;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wash);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  line-height:1.75;font-size:16px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:76rem;margin:0 auto;padding:0 1.5rem 3rem}
+.home{display:inline-block;margin:1rem 0 0;font-size:.9375rem;color:var(--ink)}
+.home[hidden]{display:none}
+
+.head{display:flex;gap:1.25rem;align-items:center;padding:1.75rem 0 2rem}
+.glyph{flex:none;width:4.5rem;height:4.5rem;border:3px solid var(--red);background:var(--paper);display:grid;place-items:center;
+  font-family:"Noto Serif TC",serif;font-weight:900;font-size:2.6rem;line-height:1;
+  background-image:repeating-linear-gradient(to bottom,rgba(179,52,42,.5) 0 3px,transparent 3px 7px),
+                   repeating-linear-gradient(to right,rgba(179,52,42,.5) 0 3px,transparent 3px 7px);
+  background-size:1px 100%,100% 1px;background-position:50% 0,0 50%;background-repeat:no-repeat}
+h1{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(2rem,5vw,3.25rem);line-height:1.15;margin:0;letter-spacing:.04em}
+.head p{margin:.25rem 0 0;color:var(--muted)}
+
+.layout{display:grid;grid-template-columns:minmax(0,25rem) minmax(0,1fr);gap:2rem;align-items:start}
+.panel{background:var(--paper);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:1.5rem;min-width:0}
+.panel fieldset{border:0;margin:0 0 1.5rem;padding:0}
+.panel legend{padding:.05rem .8rem;margin-bottom:.9rem;background:var(--ink);color:var(--paper);font-weight:700;font-size:.9375rem;letter-spacing:.05em}
+.f{margin-bottom:1rem}
+label.l{display:block;font-weight:700;font-size:.875rem;margin-bottom:.1rem}
+.hint{font-size:.8125rem;color:var(--muted);margin:.2rem 0 0}
+input[type=text],input[type=number],select{width:100%;font:inherit;color:var(--ink);background:transparent;border:0;
+  border-bottom:2px solid var(--ink);border-radius:0;padding:.45rem .15rem;min-height:44px}
+textarea{width:100%;font:inherit;color:var(--ink);background:rgba(255,255,255,.45);border:2px solid var(--ink);
+  border-radius:0;padding:.5rem .6rem;min-height:5rem;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--red);background:rgba(255,255,255,.7);outline:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chips label{display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .8rem;border:2px solid var(--ink);cursor:pointer;
+  font-size:.9375rem;min-height:40px;background:transparent}
+.chips input{accent-color:var(--red);width:1rem;height:1rem}
+.chips label:has(input:checked){background:var(--amber)}
+.btn{font:inherit;font-weight:700;cursor:pointer;min-height:46px;padding:.5rem 1.2rem;color:var(--ink);background:var(--paper);
+  border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.main{background:var(--red);color:#fff}
+.btns{display:flex;gap:.6rem;flex-wrap:wrap}
+.msg{min-height:1.5rem;font-size:.9375rem;color:var(--red);margin:.6rem 0 0;font-weight:500}
+
+/* 教案紙 */
+.paper{background:var(--sheet);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:2rem}
+.empty{color:var(--muted);text-align:center;padding:4rem 1rem}
+.stale{background:var(--amber);border:2px solid var(--ink);padding:.4rem .9rem;margin:0 0 1rem;font-size:.9375rem;font-weight:500}
+.stale[hidden]{display:none}
+.paper h2{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(1.6rem,3.5vw,2.25rem);margin:0 0 .75rem;line-height:1.25}
+.meta{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:1.5rem}
+.meta span{border:2px solid var(--ink);padding:.05rem .75rem;font-size:.875rem;font-weight:500}
+.paper h3{font-family:"Noto Serif TC",serif;font-size:1.125rem;margin:1.75rem 0 .5rem;display:flex;align-items:center;gap:.6rem}
+.paper h3::before{content:"";width:.9rem;height:.9rem;background:var(--red);flex:none}
+.goals{margin:0;padding-left:1.4rem}
+.bar{display:flex;height:3.25rem;border:2px solid var(--ink)}
+.bar div{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;overflow:hidden;
+  font-size:.8125rem;line-height:1.25;border-right:2px solid var(--ink);padding:0 .15rem;text-align:center}
+.bar div:last-child{border-right:0}
+.bar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stage{display:grid;grid-template-columns:8.5rem minmax(0,1fr);border:2px solid var(--ink);margin-top:.9rem;break-inside:avoid}
+.tag{display:flex;flex-direction:column;justify-content:center;gap:.1rem;padding:.75rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tag b{font-family:"Noto Serif TC",serif;font-size:1.0625rem;line-height:1.35}
+.tag span{font-size:.875rem;opacity:.95}
+.body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.body .c{padding:.7rem .85rem;border-left:2px solid var(--ink)}
+.body .c:first-child{border-left:0}
+.body h5{margin:0 0 .2rem;font-size:.75rem;letter-spacing:.1em;color:var(--red)}
+.body p{margin:0;font-size:.9375rem;line-height:1.65}
+[contenteditable]:hover{background:#fff3cf}
+[contenteditable]:focus{background:#fff3cf;outline:2px solid var(--ink)}
+.use{display:inline-block;margin:.4rem .3rem 0 0;padding:0 .5rem;font-size:.8125rem;border:1.5px solid var(--jade);color:var(--jade);font-weight:500}
+.lines p{border-bottom:1.5px solid var(--ink);min-height:2.1rem;margin:0}
+.actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
+
+@media (max-width:62rem){.layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:44rem){
+  .stage{grid-template-columns:1fr}
+  .body{grid-template-columns:1fr}
+  .body .c{border-left:0;border-top:2px solid var(--ink)}
+  .body .c:first-child{border-top:0}
+  .paper{padding:1.25rem}
+}
+@media (max-width:30rem){.two{grid-template-columns:1fr}.wrap{padding:0 1.1rem 3rem}.panel,.paper{box-shadow:4px 4px 0 var(--ink);padding:1.1rem}}
+
+@page{size:A4;margin:12mm}
+@media print{
+  body{background:#fff}
+  .home,.head,.panel,.actions,.stale{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .layout{display:block}
+  .paper{border:0;box-shadow:none;padding:0}
+  [contenteditable]:hover{background:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" id="homeLink" href="#" hidden>← 回到備課系統首頁</a>
+  <header class="head">
+    <div class="glyph" aria-hidden="true">案</div>
+    <div>
+      <h1>教案設計生成器</h1>
+      <p>填入主題與教學內容，排出有時間分配的教案。產生後每一格都能直接修改。</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <form class="panel" id="form" onsubmit="return false" aria-label="教案設定">
+      <fieldset>
+        <legend>這堂課</legend>
+        <div class="f"><label class="l" for="topic">課程主題</label>
+          <input type="text" id="topic" placeholder="例如：餐廳點餐"></div>
+        <div class="two">
+          <div class="f"><label class="l" for="level">華語程度</label>
+            <select id="level"><option>入門級（A1）</option><option selected>基礎級（A2）</option>
+              <option>進階級（B1）</option><option>高階級（B2）</option><option>流利級（C1）</option></select></div>
+          <div class="f"><label class="l" for="aud">對象</label>
+            <select id="aud"><option>成人</option><option selected>大學生</option><option>青少年</option><option>兒童</option></select></div>
+        </div>
+        <div class="two">
+          <div class="f"><label class="l" for="min">上課時間（分鐘）</label>
+            <input type="number" id="min" min="20" max="240" value="50"></div>
+          <div class="f"><label class="l" for="size">班級人數</label>
+            <input type="number" id="size" min="1" max="60" value="12"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>教什麼</legend>
+        <div class="f"><label class="l" for="vocab">生詞</label>
+          <textarea id="vocab" placeholder="一行一個，或用頓號、逗號分隔"></textarea></div>
+        <div class="f"><label class="l" for="gram">語法點</label>
+          <textarea id="gram" placeholder="一行一個，例如：我想要……"></textarea></div>
+        <div class="f"><label class="l" for="goals">教學目標（選填）</label>
+          <textarea id="goals" placeholder="一行一條。不填的話，會依主題自動寫。"></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>怎麼教</legend>
+        <div class="f"><label class="l" for="method">教學流程</label>
+          <select id="method">
+            <option value="ppp" selected>PPP（呈現、練習、產出）</option>
+            <option value="task">任務導向</option>
+            <option value="ind">歸納式（先觀察再找規則）</option>
+          </select></div>
+        <div class="f"><span class="l">想用的活動</span>
+          <div class="chips" id="acts" role="group" aria-label="活動"></div></div>
+        <div class="f"><label class="l" for="assess">評量方式</label>
+          <select id="assess"><option value="obs" selected>口說觀察</option><option value="quiz">小測驗</option><option value="task">任務完成度</option></select></div>
+      </fieldset>
+
+      <div class="btns">
+        <button type="button" class="btn main" id="go">產生教案</button>
+        <button type="button" class="btn" id="sample">載入範例</button>
+      </div>
+      <p class="msg" id="msg" role="status"></p>
+    </form>
+
+    <section aria-label="教案">
+      <div class="actions" id="actions" hidden>
+        <button type="button" class="btn" id="print">列印或存成 PDF</button>
+        <button type="button" class="btn" id="copy">複製文字</button>
+      </div>
+      <div class="paper" id="paper"><p class="empty">填好左邊的資料，按「產生教案」。</p></div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* 若這個工具與首頁放在不同的 repo，請在這裡填首頁網址；留空則不顯示返回連結 */
+const HOME_URL = "";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const C = { amber:["#f2b84b","#1b2842"], jade:["#2c6b5f","#fff"], blue:["#3b6ea8","#fff"],
+            red:["#b3342a","#fff"], plum:["#7a3e6b","#fff"], ink:["#1b2842","#fff"] };
+const ACTS = [["group","小組討論"],["role","角色扮演"],["game","小遊戲"],["gap","資訊差活動"],["pic","看圖說話"],["media","影片或歌曲"]];
+const METHOD = { ppp:"PPP", task:"任務導向", ind:"歸納式" };
+const ASSESS = {
+  obs:  "教師在產出活動中觀察學生能否正確使用目標生詞與句型，並記錄常見錯誤，下堂課開頭回饋。",
+  quiz: "課末進行 3–5 題小測驗（聽力或填空），確認生詞與句型的掌握情況。",
+  task: "依任務是否完成、句型是否正確、溝通是否順暢三項，給予學生回饋。"
+};
+
+$("acts").innerHTML = ACTS.map(([k,t],i) =>
+  `<label><input type="checkbox" value="${t}" ${i===0||i===1?"checked":""}> ${t}</label>`).join("");
+
+const list = s => s.split(/\n|[,，、;；]/).map(x => x.trim()).filter(Boolean);
+
+function allocate(weights, total){
+  const sum = weights.reduce((a,b) => a + b, 0);
+  const raw = weights.map(w => w / sum * total);
+  const out = raw.map(Math.floor);
+  let left = total - out.reduce((a,b) => a + b, 0);
+  raw.map((r,i) => [r - Math.floor(r), i]).sort((a,b) => b[0] - a[0]).forEach(([,i]) => { if(left-- > 0) out[i]++; });
+  return out;
+}
+
+function buildStages(v){
+  const t = v.topic, vw = v.vocab.slice(0,6).join("、") + (v.vocab.length > 6 ? " 等" : "");
+  const g1 = v.grammar[0] || "", acts = v.acts.length ? v.acts : ["兩人對話練習"];
+  const pick = i => acts[i % acts.length];
+  const gap = v.acts.includes("資訊差活動");
+  const S = [];
+  const add = (name, color, w, teacher, student, note, tools) => S.push({name, color, w, teacher, student, note, tools: tools || []});
+
+  add("暖身與導入","amber",10,
+    `用圖片或一個生活問題引入「${t}」，喚起學生的舊經驗，並說明本堂課的目標。`,
+    "回答教師的問題，分享自己的相關經驗。",
+    "準備一張主題情境圖，或一個和學生生活有關的問題。");
+
+  if(v.method === "task"){
+    add("任務前輸入","jade",20,
+      `先播放或示範一段「${t}」的對話，再呈現任務需要的關鍵詞${vw ? "（" + vw + "）" : ""}${g1 ? "與句型「" + g1 + "」" : ""}。`,
+      "聽示範對話，跟讀關鍵詞與句型，確認自己看得懂任務。",
+      "示範對話可由教師與一位學生現場演出。",
+      [v.vocab.length ? "生詞簡報提示詞生成器" : "", g1 ? "語法點簡報提示詞生成器" : ""].filter(Boolean));
+    add("任務執行","red",30,
+      `說明任務與規則，分組後請學生自行完成；教師巡視但盡量不打斷，記錄常見錯誤。`,
+      `以${pick(0)}的方式，兩人或小組合作完成「${t}」任務。`,
+      "任務要有明確的完成標準，例如要問到幾個資訊、要決定一個結果。",
+      gap ? ["Information Gap 工作單生成器"] : []);
+    add("計畫與報告","blue",15,
+      "請各組整理成果，上台分享，並引導其他組提出問題或回應。",
+      "準備簡短報告，上台說明結果，聽其他組報告並回應。",
+      "報告時間每組 1–2 分鐘。");
+    add("語言焦點","plum",15,
+      "根據剛才記錄的錯誤，集中講解並整理關鍵詞與句型，再做幾題快速練習。",
+      "訂正自己的錯誤，重新說一次正確的句子。",
+      "把學生說錯的句子寫在白板上，請全班一起改。");
+  } else {
+    if(v.vocab.length) add("生詞呈現","jade",20,
+      `用圖片、動作或情境帶入生詞（${vw}），帶讀並確認發音與聲調，再用簡單例句說明用法。`,
+      "跟讀生詞，看圖或聽描述後說出對應的詞。",
+      "每個生詞都附一個貼近學生生活的例句。",
+      ["生詞簡報提示詞生成器","生詞示意圖／影片生成器"]);
+    if(v.grammar.length) add(v.method === "ind" ? "觀察與歸納" : "語法呈現","jade",v.method === "ind" ? 25 : 20,
+      v.method === "ind"
+        ? `先呈現 3–4 個含「${g1}」的例句，不直接解釋，請學生觀察並說出規律，再由教師整理成句型公式。`
+        : `用情境帶出「${g1}」，提供 2–3 個例句，引導學生觀察句型，再說明結構與使用時機。`,
+      v.method === "ind" ? "觀察例句，找出共同的句型，嘗試用自己的話說明規則。" : "觀察例句，跟著說例句，確認自己理解句型的用法。",
+      v.grammar.length > 1 ? `本課另有語法點：${v.grammar.slice(1).join("、")}，依序重複同樣的步驟。` : "用不同顏色標示句型的固定部分與替換部分。",
+      ["語法點簡報提示詞生成器"]);
+    add("控制式練習","blue",20,
+      "帶領替換練習與句子重組，從有提示到少提示，並即時糾正發音與句型錯誤。",
+      `跟著教師做替換練習，再用${pick(0)}鞏固詞語與句型。`,
+      "練習由易到難，先全班、再兩人、最後個人。");
+    add("產出活動","red",20,
+      "說明活動規則與時間，巡視各組並記錄常見錯誤，活動後統一回饋。",
+      `以${pick(1)}的方式，完成「${t}」的情境任務。`,
+      "活動中盡量讓學生用華語溝通，少用媒介語。",
+      gap ? ["Information Gap 工作單生成器"] : []);
+  }
+
+  add("總結與作業","ink",10,
+    `回顧本堂課的${v.vocab.length ? "生詞" : ""}${v.vocab.length && v.grammar.length ? "與" : ""}${v.grammar.length ? "句型" : ""}，針對常見錯誤再示範一次，並說明作業。`,
+    "說出今天學到的重點，確認作業內容。",
+    `作業：用本課內容寫 3–5 個和「${t}」有關的句子，並預習下一課。`);
+
+  const mins = allocate(S.map(s => s.w), v.minutes);
+  S.forEach((s,i) => s.min = mins[i]);
+  return S;
+}
+
+let plan = null;
+
+function readForm(){
+  const m = Math.max(20, Math.min(240, +$("min").value || 50));
+  return {
+    topic: $("topic").value.trim(), level: $("level").value, aud: $("aud").value, minutes: m,
+    size: +$("size").value || 0, vocab: list($("vocab").value), grammar: $("gram").value.split("\n").map(s => s.trim()).filter(Boolean),
+    goals: $("goals").value.split("\n").map(s => s.trim()).filter(Boolean),
+    method: $("method").value, assess: $("assess").value,
+    acts: [...$("acts").querySelectorAll("input:checked")].map(i => i.value)
+  };
+}
+
+function autoGoals(v){
+  const g = [];
+  if(v.vocab.length) g.push(`能正確說出並運用「${v.topic}」相關生詞（${v.vocab.slice(0,4).join("、")}${v.vocab.length > 4 ? " 等" : ""}）。`);
+  v.grammar.forEach(x => g.push(`能使用「${x}」完成簡單的對話。`));
+  g.push(`能在「${v.topic}」的情境中，用華語完成一段真實的溝通任務。`);
+  return g;
+}
+
+function render(){
+  const v = plan.v, S = plan.stages;
+  const goals = v.goals.length ? v.goals : autoGoals(v);
+  const bar = S.map(s => `<div style="flex:${s.min} 1 0;background:${C[s.color][0]};color:${C[s.color][1]}" title="${esc(s.name)} ${s.min} 分鐘"><b>${esc(s.name)}</b><span>${s.min}'</span></div>`).join("");
+  const stages = S.map(s => `<article class="stage" data-name="${esc(s.name)}" data-min="${s.min}">
+    <div class="tag" style="background:${C[s.color][0]};color:${C[s.color][1]}"><b>${esc(s.name)}</b><span>${s.min} 分鐘</span></div>
+    <div class="body">
+      <div class="c"><h5>教師活動</h5><p contenteditable="true" data-f="t">${esc(s.teacher)}</p></div>
+      <div class="c"><h5>學生活動</h5><p contenteditable="true" data-f="s">${esc(s.student)}</p></div>
+      <div class="c"><h5>備註</h5><p contenteditable="true" data-f="n">${esc(s.note)}</p>${s.tools.map(x => `<span class="use" data-tool="${esc(x)}">搭配：${esc(x)}</span>`).join("")}</div>
+    </div></article>`).join("");
+  $("paper").innerHTML = `
+    <p class="stale" id="stale" hidden>設定已更改。按「產生教案」會更新內容，你手動修改的部分會被覆蓋。</p>
+    <h2 id="ptitle">${esc(v.topic)}</h2>
+    <div class="meta"><span>${esc(v.level)}</span><span>${esc(v.aud)}</span>${v.size ? `<span>${v.size} 人</span>` : ""}<span>${v.minutes} 分鐘</span><span>${METHOD[v.method]}</span></div>
+    <h3>教學目標</h3><ol class="goals" contenteditable="true" id="pgoals">${goals.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+    <h3>時間分配</h3><div class="bar" role="img" aria-label="各階段時間分配">${bar}</div>
+    <h3>教學流程</h3>${stages}
+    <h3>評量</h3><p contenteditable="true" id="passess">${esc(ASSESS[v.assess])}</p>
+    <h3>課後反思</h3><div class="lines" contenteditable="true"><p></p><p></p><p></p></div>`;
+  $("actions").hidden = false;
+}
+
+function msg(t){ $("msg").textContent = t; }
+
+function generate(){
+  const v = readForm();
+  if(!v.topic){ msg("請先填課程主題。"); $("topic").focus(); return; }
+  if(!v.vocab.length && !v.grammar.length){ msg("生詞和語法點至少要填一項。"); return; }
+  msg("");
+  plan = { v, stages: buildStages(v) };
+  $("min").value = v.minutes;
+  render();
+}
+
+$("go").addEventListener("click", generate);
+$("form").addEventListener("input", () => { if(plan){ const s = $("stale"); if(s) s.hidden = false; } });
+
+$("sample").addEventListener("click", () => {
+  $("topic").value = "餐廳點餐";
+  $("vocab").value = "菜單、點菜、服務生、推薦、帳單、結帳";
+  $("gram").value = "我想要……\n請給我……";
+  $("goals").value = "";
+  $("min").value = 50; $("size").value = 12;
+  $("method").value = "ppp";
+  [...$("acts").querySelectorAll("input")].forEach(i => i.checked = ["角色扮演","資訊差活動","小遊戲"].includes(i.value));
+  generate();
+});
+
+$("print").addEventListener("click", () => window.print());
+
+$("copy").addEventListener("click", async () => {
+  const L = [];
+  L.push($("ptitle").innerText.trim());
+  L.push([...document.querySelectorAll(".meta span")].map(s => s.innerText).join("｜"));
+  L.push("", "【教學目標】");
+  [...document.querySelectorAll("#pgoals li")].forEach((li,i) => L.push(`${i+1}. ${li.innerText.trim()}`));
+  L.push("", "【教學流程】");
+  document.querySelectorAll(".stage").forEach(st => {
+    const f = k => st.querySelector(`[data-f=${k}]`).innerText.trim();
+    L.push(`■ ${st.dataset.name}（${st.dataset.min} 分鐘）`, `教師活動：${f("t")}`, `學生活動：${f("s")}`, `備註：${f("n")}`);
+    const tools = [...st.querySelectorAll(".use")].map(u => u.dataset.tool);
+    if(tools.length) L.push(`搭配工具：${tools.join("、")}`);
+    L.push("");
+  });
+  L.push("【評量】", $("passess").innerText.trim());
+  const text = L.join("\n");
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){ const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  const b = $("copy"); const old = b.textContent; b.textContent = "已複製"; setTimeout(() => b.textContent = old, 1800);
+});
+
+if(HOME_URL){ const h = $("homeLink"); h.href = HOME_URL; h.hidden = false; }
+</script>
+</body>
+</html>
